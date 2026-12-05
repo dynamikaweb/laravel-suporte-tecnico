@@ -1,0 +1,138 @@
+<?php
+
+namespace DynamikaSolucoesWeb\SuporteTecnico\Tests;
+
+use DynamikaSolucoesWeb\SuporteTecnico\Credenciais;
+use DynamikaSolucoesWeb\SuporteTecnico\Exceptions\SuporteNaoConfigurado;
+use DynamikaSolucoesWeb\SuporteTecnico\SuporteTecnico;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+
+class SuporteTecnicoTest extends TestCase
+{
+    protected function defineRoutes($router): void
+    {
+        Route::middleware('api')->group(fn () => Route::suporteTecnico('suporte', ContextoDeTeste::class));
+    }
+
+    private function abrir(string $cliente = 'a')
+    {
+        return $this->withHeader('X-Cliente', $cliente)->postJson('/suporte/chamados', [
+            'titulo' => 'Chamado 10', 'email_contato' => 'maria@cliente.test', 'id_chamado_categoria' => 1, 'prioridade' => 1, 'descricao' => "Linha <1>\n\nLinha 2",
+        ]);
+    }
+
+    public function test_abre_chamado_na_conta_do_contexto_e_identifica_o_autor(): void
+    {
+        $this->fingirApi();
+
+        $this->abrir()->assertCreated()->assertJsonPath('id', 10);
+
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'auth/login') && $r['username'] === 'cliente-a');
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'chamado/create') && $r->hasHeader('Authorization', 'Bearer tk-cliente-a')
+            && str_contains($r['descricao'], 'Enviado por <strong>Maria &lt;Teste&gt;</strong> (maria@cliente.test)')
+            && str_contains($r['descricao'], '<p>Linha &lt;1&gt;</p><p>Linha 2</p>'));
+    }
+
+    public function test_cada_conta_usa_o_proprio_token_e_ve_os_proprios_chamados(): void
+    {
+        $this->fingirApi();
+
+        $this->withHeader('X-Cliente', 'a')->getJson('/suporte')->assertJsonCount(1, 'chamados')->assertJsonPath('chamados.0.id', 10);
+        $this->withHeader('X-Cliente', 'b')->getJson('/suporte/chamados')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', 20);
+        $this->withHeader('X-Cliente', 'a')->getJson('/suporte/chamados/20')->assertNotFound();
+        $this->withHeader('X-Cliente', 'a')->postJson('/suporte/chamados/20/mensagens', ['descricao' => 'Oi'])->assertNotFound();
+        $this->withHeader('X-Cliente', 'b')->getJson('/suporte/chamados/20')->assertOk()->assertJsonPath('chamado.mensagens.0.descricao', '<p>Oi</p>');
+
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'chamado/update'));
+        $this->assertSame('tk-cliente-a', Cache::get('suporte_tecnico.token.' . (new Credenciais(self::BASE, 'cliente-a', ''))->conta()));
+        $this->assertSame('tk-cliente-b', Cache::get('suporte_tecnico.token.' . (new Credenciais(self::BASE, 'cliente-b', ''))->conta()));
+    }
+
+    public function test_contadores_sao_de_cada_conta(): void
+    {
+        $this->fingirApi();
+
+        $this->withHeader('X-Cliente', 'a')->getJson('/suporte/contadores')->assertJsonPath('respostas', 1);
+        $this->withHeader('X-Cliente', 'b')->getJson('/suporte/contadores')->assertJsonPath('respostas', 3);
+    }
+
+    public function test_responde_no_chamado_da_conta(): void
+    {
+        $this->fingirApi();
+
+        $this->withHeader('X-Cliente', 'a')->postJson('/suporte/chamados/10/mensagens', ['descricao' => 'Segue o print.'])
+            ->assertOk()->assertJsonPath('message', 'Enviada.')->assertJsonPath('chamado.encerrado', false);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'chamado/update?id=10') && str_contains($r['descricao'], '<p>Segue o print.</p>'));
+    }
+
+    public function test_token_vencido_faz_novo_login(): void
+    {
+        $conta = app(Credenciais::class)->conta();
+        Cache::forever("suporte_tecnico.token.{$conta}", 'vencido');
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'novo']),
+            self::BASE . '/aviso/index*' => Http::sequence()->push([], 401)->push(['data' => [['nome' => 'Aviso']]]),
+        ]);
+
+        $this->assertSame('Aviso', app(SuporteTecnico::class)->avisos()[0]['nome']);
+        $this->assertSame('novo', Cache::get("suporte_tecnico.token.{$conta}"));
+    }
+
+    public function test_inicio_faz_as_tres_consultas_juntas_e_refaz_o_login_se_o_token_venceu(): void
+    {
+        $conta = app(Credenciais::class)->conta();
+        Cache::forever("suporte_tecnico.token.{$conta}", 'vencido');
+        Http::fake(function (Request $r) {
+            if (str_contains($r->url(), '/auth/login')) {
+                return Http::response(['access_token' => 'novo']);
+            }
+            if ($r->hasHeader('Authorization', 'Bearer vencido')) {
+                return Http::response([], 401);
+            }
+
+            return match (true) {
+                str_contains($r->url(), '/banner/index') => Http::response(['data' => [['legenda' => 'Banner']]]),
+                str_contains($r->url(), '/aviso/index') => Http::response(['data' => [['nome' => 'Aviso']]]),
+                default => Http::response(['chamados' => [['id' => 7]]]),
+            };
+        });
+
+        $r = app(SuporteTecnico::class)->inicio();
+
+        $this->assertSame(['Banner', 'Aviso', 7], [$r['banners'][0]['legenda'], $r['avisos'][0]['nome'], $r['chamados'][0]['id']]);
+        $this->assertSame('novo', Cache::get("suporte_tecnico.token.{$conta}"));
+        Http::assertSentCount(7); // 3 com o token vencido, 1 login, 3 com o novo
+    }
+
+    public function test_api_fora_do_ar_no_inicio_responde_502(): void
+    {
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/banner/*' => Http::failedConnection(),
+            '*' => Http::response(['data' => []]),
+        ]);
+
+        $this->getJson('/suporte')->assertStatus(502)->assertJsonPath('message', 'O Suporte Técnico está indisponível no momento. Tente de novo em alguns minutos.');
+    }
+
+    public function test_conta_sem_credenciais_responde_503_e_contador_zero(): void
+    {
+        $this->fingirApi();
+
+        $this->withHeader('X-Cliente', 'sem')->getJson('/suporte/avisos')->assertStatus(503);
+        $this->withHeader('X-Cliente', 'sem')->get('/suporte/avisos')->assertStatus(503)->assertJsonStructure(['message']);
+        $this->withHeader('X-Cliente', 'sem')->getJson('/suporte/contadores')->assertOk()->assertJsonPath('respostas', 0);
+
+        $this->expectException(SuporteNaoConfigurado::class);
+        SuporteTecnico::com(new Credenciais(self::BASE, 'x', ''))->avisos();
+    }
+
+    public function test_validacao_dos_campos(): void
+    {
+        $this->fingirApi();
+        $this->postJson('/suporte/chamados', [])->assertUnprocessable()->assertJsonValidationErrors(['titulo', 'email_contato', 'id_chamado_categoria', 'prioridade', 'descricao']);
+    }
+}
