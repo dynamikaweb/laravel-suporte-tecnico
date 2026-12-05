@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Início numa consulta só (`suporte/inicio` da API) e os dois contadores também (`suporte/contagem`), guardados juntos num cache por conta.
+- Com a API anterior a esses endpoints, volta sozinho às consultas antigas, uma de cada vez.
+
 ## 1.0.1
 
 - Início volta a fazer uma consulta de cada vez: a API da Dynamika responde 500 a consultas simultâneas da mesma conta, e a tela mostrava "indisponível" (`Cliente::getVarios` removido).

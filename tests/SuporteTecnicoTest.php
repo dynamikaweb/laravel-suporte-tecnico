@@ -81,7 +81,7 @@ class SuporteTecnicoTest extends TestCase
         $this->assertSame('novo', Cache::get("suporte_tecnico.token.{$conta}"));
     }
 
-    public function test_inicio_refaz_o_login_se_o_token_venceu(): void
+    public function test_inicio_vem_numa_consulta_e_refaz_o_login_se_o_token_venceu(): void
     {
         $conta = app(Credenciais::class)->conta();
         Cache::forever("suporte_tecnico.token.{$conta}", 'vencido');
@@ -93,33 +93,48 @@ class SuporteTecnicoTest extends TestCase
                 return Http::response([], 401);
             }
 
-            return match (true) {
-                str_contains($r->url(), '/banner/index') => Http::response(['data' => [['legenda' => 'Banner']]]),
-                str_contains($r->url(), '/aviso/index') => Http::response(['data' => [['nome' => 'Aviso']]]),
-                default => Http::response(['chamados' => [['id' => 7]]]),
-            };
+            return Http::response(['banners' => [['legenda' => 'Banner']], 'avisos' => [['nome' => 'Aviso']], 'chamados' => [['id' => 7]]]);
         });
 
         $r = app(SuporteTecnico::class)->inicio();
 
         $this->assertSame(['Banner', 'Aviso', 7], [$r['banners'][0]['legenda'], $r['avisos'][0]['nome'], $r['chamados'][0]['id']]);
         $this->assertSame('novo', Cache::get("suporte_tecnico.token.{$conta}"));
-        Http::assertSentCount(5); // 1 com o token vencido, 1 login, 3 com o novo
+        $this->assertSame(['suporte/inicio', 'auth/login', 'suporte/inicio'], $this->enviados());
     }
 
-    public function test_inicio_faz_uma_consulta_de_cada_vez_e_refaz_a_leitura_que_deu_500(): void
+    public function test_api_sem_suporte_inicio_faz_uma_consulta_de_cada_vez_e_refaz_a_leitura_que_deu_500(): void
     {
         Http::fake([
             self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/suporte/inicio' => Http::response('', 404),
             self::BASE . '/aviso/index' => Http::sequence()->push('erro', 500)->push(['data' => [['nome' => 'Aviso']]]),
             '*' => Http::response(['data' => []]),
         ]);
 
         $this->getJson('/suporte')->assertOk()->assertJsonPath('avisos.0.nome', 'Aviso');
         $this->assertSame(
-            ['auth/login', 'banner/index', 'aviso/index', 'aviso/index', 'chamado/meus-chamados-abertos-em-andamento'],
-            Http::recorded()->map(fn ($par) => str_replace(self::BASE . '/', '', $par[0]->url()))->all()
+            ['auth/login', 'suporte/inicio', 'banner/index', 'aviso/index', 'aviso/index', 'chamado/meus-chamados-abertos-em-andamento'],
+            $this->enviados()
         );
+    }
+
+    public function test_contadores_vem_numa_consulta_e_ficam_em_cache(): void
+    {
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/suporte/contagem' => Http::response(['respostas' => 2, 'avisos' => 5]),
+        ]);
+
+        $this->getJson('/suporte/contadores')->assertOk()->assertExactJson(['respostas' => 2, 'avisos' => 5]);
+        $this->getJson('/suporte/contadores')->assertOk()->assertExactJson(['respostas' => 2, 'avisos' => 5]);
+        $this->assertSame(['auth/login', 'suporte/contagem'], $this->enviados());
+    }
+
+    /** @return string[] os endpoints chamados, em ordem */
+    private function enviados(): array
+    {
+        return Http::recorded()->map(fn ($par) => str_replace(self::BASE . '/', '', $par[0]->url()))->all();
     }
 
     public function test_envio_com_500_nao_e_refeito_para_nao_duplicar_o_chamado(): void

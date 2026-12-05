@@ -37,17 +37,22 @@ class SuporteTecnico
     }
 
     /**
-     * Os dados da tela inicial. Uma consulta de cada vez: a API da Dynamika responde 500 a consultas simultâneas da mesma conta.
      *
      * @return array{banners: array, avisos: array, chamados: array}
      */
     public function inicio(): array
     {
-        return [
-            'banners' => $this->api->get('banner/index')['data'] ?? [],
-            'avisos' => $this->api->get('aviso/index')['data'] ?? [],
-            'chamados' => $this->api->get('chamado/meus-chamados-abertos-em-andamento')['chamados'] ?? [],
-        ];
+        $r = $this->api->get('suporte/inicio');
+
+        if (! array_key_exists('banners', $r)) {
+            $r = [
+                'banners' => $this->api->get('banner/index')['data'] ?? [],
+                'avisos' => $this->api->get('aviso/index')['data'] ?? [],
+                'chamados' => $this->api->get('chamado/meus-chamados-abertos-em-andamento')['chamados'] ?? [],
+            ];
+        }
+
+        return ['banners' => $r['banners'] ?? [], 'avisos' => $r['avisos'] ?? [], 'chamados' => $r['chamados'] ?? []];
     }
 
     /** @return array{chamados: array, categorias: array, prioridades: array} */
@@ -129,17 +134,17 @@ class SuporteTecnico
 
     public function contarRespostas(): int
     {
-        return $this->contar('respostas', fn () => (int) ($this->api->comTimeout(3)->get('chamado/com-novas-mensagens')['total'] ?? 0));
+        return $this->contadores()['respostas'];
     }
 
     public function contarAvisos(): int
     {
-        return $this->contar('avisos', fn () => (int) ($this->api->comTimeout(3)->get('aviso/contagem')['total'] ?? 0));
+        return $this->contadores()['avisos'];
     }
 
     public function esquecerContadores(): void
     {
-        Cache::forget($this->chaveContador('respostas'));
+        Cache::forget($this->chaveContador('contadores'));
     }
 
     public static function encerrado(array $chamado): bool
@@ -171,22 +176,39 @@ class SuporteTecnico
         return "suporte_tecnico.{$nome}." . $this->api->conta();
     }
 
-    private function contar(string $nome, callable $consultar): int
+    /** @return array{respostas: int, avisos: int} os dois contadores, numa consulta e num cache só */
+    private function contadores(): array
     {
+        $zero = ['respostas' => 0, 'avisos' => 0];
+
         if (! $this->configurado()) {
-            return 0;
+            return $zero;
         }
 
         try {
-            return (int) Cache::flexible($this->chaveContador($nome), self::CONTADORES, function () use ($consultar) {
+            return Cache::flexible($this->chaveContador('contadores'), self::CONTADORES, function () use ($zero) {
                 try {
-                    return $consultar();
+                    return $this->consultarContadores();
                 } catch (Throwable) {
-                    return 0;
+                    return $zero;
                 }
             });
         } catch (Throwable) {
-            return 0;
+            return $zero;
         }
+    }
+
+    /** @return array{respostas: int, avisos: int} */
+    private function consultarContadores(): array
+    {
+        $api = $this->api->comTimeout(3);
+        $r = $api->get('suporte/contagem');
+
+        if (! array_key_exists('respostas', $r)) {
+            // API anterior ao suporte/contagem.
+            $r = ['respostas' => $api->get('chamado/com-novas-mensagens')['total'] ?? 0, 'avisos' => $api->get('aviso/contagem')['total'] ?? 0];
+        }
+
+        return ['respostas' => (int) ($r['respostas'] ?? 0), 'avisos' => (int) ($r['avisos'] ?? 0)];
     }
 }
