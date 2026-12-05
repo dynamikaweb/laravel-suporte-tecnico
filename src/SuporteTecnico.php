@@ -1,0 +1,190 @@
+<?php
+
+namespace DynamikaSolucoesWeb\SuporteTecnico;
+
+use DynamikaSolucoesWeb\SuporteTecnico\Api\Cliente;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
+
+/**
+ * Tudo o que o Suporte Técnico faz, para Blade, controllers, jobs e as rotas JSON (Vue).
+ *
+ * Fala com uma conta da API: a do binding de Credenciais (app(SuporteTecnico::class)) ou outra, com SuporteTecnico::com().
+ * Cada conta só enxerga os próprios chamados.
+ */
+class SuporteTecnico
+{
+    private const STATUS_ENCERRADOS = ['finalizado', 'concluido', 'concluído', 'cancelado', 'fechado'];
+
+    private const CONTADORES = [180, 3600];
+
+    public function __construct(private Cliente $api) {}
+
+    public static function com(Credenciais $credenciais): static
+    {
+        return new static(new Cliente($credenciais));
+    }
+
+    public function configurado(): bool
+    {
+        return $this->api->configurado();
+    }
+
+    public function testarConexao(string $url, string $login, string $senha): void
+    {
+        $this->api->testarConexao($url, $login, $senha);
+    }
+
+    /** @return array{banners: array, avisos: array, chamados: array} os dados da tela inicial, com as três consultas saindo juntas */
+    public function inicio(): array
+    {
+        $r = $this->api->getVarios([
+            'banners' => ['banner/index'],
+            'avisos' => ['aviso/index'],
+            'abertos' => ['chamado/meus-chamados-abertos-em-andamento'],
+        ]);
+
+        return ['banners' => $r['banners']['data'] ?? [], 'avisos' => $r['avisos']['data'] ?? [], 'chamados' => $r['abertos']['chamados'] ?? []];
+    }
+
+    /** @return array{chamados: array, categorias: array, prioridades: array} */
+    public function chamadosEmAberto(): array
+    {
+        $r = $this->api->get('chamado/meus-chamados-abertos-em-andamento');
+
+        return ['chamados' => $r['chamados'] ?? [], 'categorias' => $r['categorias'] ?? [], 'prioridades' => $r['prioridades'] ?? []];
+    }
+
+    /** @return array{data: array, pagination: array, categorias: array, prioridades: array} */
+    public function chamados(array $filtros = []): array
+    {
+        $r = $this->api->get('chamado/index', $this->busca($filtros, 'ChamadoSearch', 'id_chamado_categoria'));
+
+        return ['data' => $r['data'] ?? [], 'pagination' => $r['pagination'] ?? [], 'categorias' => $r['categorias'] ?? [], 'prioridades' => $r['prioridades'] ?? []];
+    }
+
+    /** O chamado com as mensagens, ou null se a conta não tem esse chamado. */
+    public function chamado(int $id): ?array
+    {
+        return $this->api->get('chamado/view', ['id' => $id])['chamado'] ?? null;
+    }
+
+    /**
+     * @param  array{titulo: string, email_contato: string, id_chamado_categoria: int|string, prioridade: int|string, descricao: string}  $dados  descricao em HTML
+     * @param  UploadedFile[]  $arquivos
+     * @param  array{nome: string, email: ?string}|null  $autor  identifica quem abriu para a Dynamika
+     * @return array resposta da API, com "id" do chamado criado quando a API o informa
+     */
+    public function abrir(array $dados, array $arquivos = [], ?array $autor = null): array
+    {
+        $dados['descricao'] = $this->identificar($autor) . ($dados['descricao'] ?? '');
+        $r = $this->api->post('chamado/create', $dados, $arquivos);
+
+        if (! empty($r['success'])) {
+            $id = $r['chamado']['id'] ?? $r['model']['id'] ?? $r['data']['id'] ?? $r['id'] ?? null;
+            $r['id'] = $id ? (int) $id : null;
+            $this->esquecerContadores();
+        }
+
+        return $r;
+    }
+
+    /** @param UploadedFile[] $arquivos */
+    public function responder(int $id, string $descricao, array $arquivos = [], ?array $autor = null): array
+    {
+        $r = $this->api->post("chamado/update?id={$id}", ['descricao' => $this->identificar($autor) . $descricao], $arquivos);
+        $this->esquecerContadores();
+
+        return $r;
+    }
+
+    public function banners(): array
+    {
+        return $this->api->get('banner/index')['data'] ?? [];
+    }
+
+    public function avisos(): array
+    {
+        return $this->api->get('aviso/index')['data'] ?? [];
+    }
+
+    /** @return array{data: array, pagination: array, categorias: array} */
+    public function manuais(array $filtros = []): array
+    {
+        $r = $this->api->get('manual/index', $this->busca($filtros, 'TreinamentoSearch', 'id_treinamento_categoria'));
+
+        return ['data' => $r['data'] ?? [], 'pagination' => $r['pagination'] ?? [], 'categorias' => $r['categorias'] ?? []];
+    }
+
+    /** @return array{data: array, pagination: array, categorias: array} */
+    public function videoAulas(array $filtros = []): array
+    {
+        $r = $this->api->get('video-aula/index', $this->busca($filtros, 'VideoAulaSearch', 'id_video_aula_categoria'));
+
+        return ['data' => $r['data'] ?? [], 'pagination' => $r['pagination'] ?? [], 'categorias' => $r['categorias'] ?? []];
+    }
+
+    public function contarRespostas(): int
+    {
+        return $this->contar('respostas', fn () => (int) ($this->api->comTimeout(3)->get('chamado/com-novas-mensagens')['total'] ?? 0));
+    }
+
+    public function contarAvisos(): int
+    {
+        return $this->contar('avisos', fn () => (int) ($this->api->comTimeout(3)->get('aviso/contagem')['total'] ?? 0));
+    }
+
+    public function esquecerContadores(): void
+    {
+        Cache::forget($this->chaveContador('respostas'));
+    }
+
+    public static function encerrado(array $chamado): bool
+    {
+        return in_array(mb_strtolower((string) ($chamado['status'] ?? '')), self::STATUS_ENCERRADOS, true);
+    }
+
+    private function identificar(?array $autor): string
+    {
+        if ($autor === null) {
+            return '';
+        }
+
+        $email = ! empty($autor['email']) ? ' (' . e($autor['email']) . ')' : '';
+
+        return '<p><small>Enviado por <strong>' . e($autor['nome']) . '</strong>' . $email . '</small></p>';
+    }
+
+    private function busca(array $filtros, string $modelo, string $campoCategoria): array
+    {
+        return array_filter([
+            'page' => $filtros['page'] ?? null,
+            $modelo => array_filter(['q' => $filtros['q'] ?? null, $campoCategoria => $filtros['categoria'] ?? null]) ?: null,
+        ]);
+    }
+
+    private function chaveContador(string $nome): string
+    {
+        return "suporte_tecnico.{$nome}." . $this->api->conta();
+    }
+
+    private function contar(string $nome, callable $consultar): int
+    {
+        if (! $this->configurado()) {
+            return 0;
+        }
+
+        try {
+            return (int) Cache::flexible($this->chaveContador($nome), self::CONTADORES, function () use ($consultar) {
+                try {
+                    return $consultar();
+                } catch (Throwable) {
+                    return 0;
+                }
+            });
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+}
