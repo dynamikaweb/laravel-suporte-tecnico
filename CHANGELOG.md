@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Início volta a fazer uma consulta de cada vez: a API da Dynamika responde 500 a consultas simultâneas da mesma conta, e a tela mostrava "indisponível" (`Cliente::getVarios` removido).
+- Leitura (GET) que receber erro 5xx é refeita uma vez, após 200 ms, para quando duas abas ou a tela e o contador consultam ao mesmo tempo. Envios não são refeitos, para não duplicar chamado ou mensagem.
+
 ## 1.0.0
 
 - Cliente da API da Dynamika (chamados, avisos, banners, manuais e vídeo-aulas), com token em cache por conta.

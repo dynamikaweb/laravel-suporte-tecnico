@@ -36,16 +36,18 @@ class SuporteTecnico
         $this->api->testarConexao($url, $login, $senha);
     }
 
-    /** @return array{banners: array, avisos: array, chamados: array} os dados da tela inicial, com as três consultas saindo juntas */
+    /**
+     * Os dados da tela inicial. Uma consulta de cada vez: a API da Dynamika responde 500 a consultas simultâneas da mesma conta.
+     *
+     * @return array{banners: array, avisos: array, chamados: array}
+     */
     public function inicio(): array
     {
-        $r = $this->api->getVarios([
-            'banners' => ['banner/index'],
-            'avisos' => ['aviso/index'],
-            'abertos' => ['chamado/meus-chamados-abertos-em-andamento'],
-        ]);
-
-        return ['banners' => $r['banners']['data'] ?? [], 'avisos' => $r['avisos']['data'] ?? [], 'chamados' => $r['abertos']['chamados'] ?? []];
+        return [
+            'banners' => $this->api->get('banner/index')['data'] ?? [],
+            'avisos' => $this->api->get('aviso/index')['data'] ?? [],
+            'chamados' => $this->api->get('chamado/meus-chamados-abertos-em-andamento')['chamados'] ?? [],
+        ];
     }
 
     /** @return array{chamados: array, categorias: array, prioridades: array} */

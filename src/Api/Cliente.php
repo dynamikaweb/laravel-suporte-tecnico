@@ -7,7 +7,6 @@ use DynamikaSolucoesWeb\SuporteTecnico\Exceptions\FalhaNaApi;
 use DynamikaSolucoesWeb\SuporteTecnico\Exceptions\SuporteNaoConfigurado;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -59,30 +58,6 @@ class Cliente
         return $this->enviar('POST', $endpoint, $dados, $arquivos);
     }
 
-    /**
-     * Vários GET ao mesmo tempo: a tela espera a consulta mais lenta, não a soma de todas.
-     *
-     * @param  array<string, array{0: string, 1?: array}>  $pedidos  chave => [endpoint, query]
-     * @return array<string, array> a resposta de cada chave
-     */
-    public function getVarios(array $pedidos): array
-    {
-        $respostas = $this->emParalelo($pedidos);
-
-        if (collect($respostas)->contains(fn ($r) => $r instanceof Response && $r->status() === 401)) {
-            $this->esquecerToken();
-            $respostas = $this->emParalelo($pedidos);
-        }
-
-        return collect($respostas)->map(function ($resposta, string $chave) use ($pedidos) {
-            if (! $resposta instanceof Response) {
-                throw new FalhaNaApi($resposta instanceof \Throwable ? $resposta->getMessage() : 'Sem resposta da API da Dynamika.', previous: $resposta instanceof \Throwable ? $resposta : null);
-            }
-
-            return $this->tratar($resposta, $pedidos[$chave][0]);
-        })->all();
-    }
-
     public function testarConexao(string $url, string $login, string $senha): void
     {
         $testada = new Credenciais($url, $login, $senha);
@@ -120,21 +95,18 @@ class Cliente
                 $this->esquecerToken();
                 $resposta = $tentar();
             }
+
+            // A API da Dynamika responde 500 quando recebe outra consulta da mesma conta ao mesmo tempo (duas abas, tela e
+            // contador); a leitura é refeita uma vez. Envio não, para não duplicar chamado ou mensagem.
+            if ($metodo === 'GET' && $resposta->serverError()) {
+                usleep(200_000);
+                $resposta = $tentar();
+            }
         } catch (ConnectionException $e) {
             throw new FalhaNaApi($e->getMessage(), previous: $e);
         }
 
         return $this->tratar($resposta, $endpoint);
-    }
-
-    /** @return array<string, Response|\Throwable> */
-    private function emParalelo(array $pedidos): array
-    {
-        $token = $this->token();
-
-        return Http::pool(fn (Pool $pool) => collect($pedidos)->map(
-            fn (array $p, string $chave) => $this->http($pool->as($chave)->withToken($token), $this->timeout)->get($this->url($p[0]), $p[1] ?? [])
-        )->values()->all());
     }
 
     private function http(PendingRequest $http, int $timeout): PendingRequest

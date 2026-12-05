@@ -81,7 +81,7 @@ class SuporteTecnicoTest extends TestCase
         $this->assertSame('novo', Cache::get("suporte_tecnico.token.{$conta}"));
     }
 
-    public function test_inicio_faz_as_tres_consultas_juntas_e_refaz_o_login_se_o_token_venceu(): void
+    public function test_inicio_refaz_o_login_se_o_token_venceu(): void
     {
         $conta = app(Credenciais::class)->conta();
         Cache::forever("suporte_tecnico.token.{$conta}", 'vencido');
@@ -104,7 +104,44 @@ class SuporteTecnicoTest extends TestCase
 
         $this->assertSame(['Banner', 'Aviso', 7], [$r['banners'][0]['legenda'], $r['avisos'][0]['nome'], $r['chamados'][0]['id']]);
         $this->assertSame('novo', Cache::get("suporte_tecnico.token.{$conta}"));
-        Http::assertSentCount(7); // 3 com o token vencido, 1 login, 3 com o novo
+        Http::assertSentCount(5); // 1 com o token vencido, 1 login, 3 com o novo
+    }
+
+    public function test_inicio_faz_uma_consulta_de_cada_vez_e_refaz_a_leitura_que_deu_500(): void
+    {
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/aviso/index' => Http::sequence()->push('erro', 500)->push(['data' => [['nome' => 'Aviso']]]),
+            '*' => Http::response(['data' => []]),
+        ]);
+
+        $this->getJson('/suporte')->assertOk()->assertJsonPath('avisos.0.nome', 'Aviso');
+        $this->assertSame(
+            ['auth/login', 'banner/index', 'aviso/index', 'aviso/index', 'chamado/meus-chamados-abertos-em-andamento'],
+            Http::recorded()->map(fn ($par) => str_replace(self::BASE . '/', '', $par[0]->url()))->all()
+        );
+    }
+
+    public function test_envio_com_500_nao_e_refeito_para_nao_duplicar_o_chamado(): void
+    {
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            '*' => Http::response('erro', 500),
+        ]);
+
+        $this->abrir()->assertStatus(502);
+        Http::assertSentCount(2); // login e um único chamado/create
+    }
+
+    public function test_api_com_erro_tambem_na_segunda_tentativa_responde_502(): void
+    {
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/aviso/index' => Http::response('erro', 500),
+            '*' => Http::response(['data' => []]),
+        ]);
+
+        $this->getJson('/suporte')->assertStatus(502);
     }
 
     public function test_api_fora_do_ar_no_inicio_responde_502(): void
