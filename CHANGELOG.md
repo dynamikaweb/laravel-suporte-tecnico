@@ -1,0 +1,25 @@
+# Changelog
+
+## 1.0.0
+
+- Cliente da API da Dynamika (chamados, avisos, banners, manuais e vídeo-aulas), com token em cache por conta.
+- Serviço `SuporteTecnico`, com `SuporteTecnico::com($credenciais)` para sistemas com várias contas.
+- Contexto das rotas JSON (`Contracts\Contexto`): qual conta usar e quem está pedindo.
+- Rotas JSON (`Route::suporteTecnico()`), núcleo `suporte.js` e componente Vue 3 `SuporteTecnico.vue`.
+- Prop `editor` para usar o editor de texto do sistema na abertura e nas respostas (`formato=html`, limpo por `Html::deEditor`, sem imagens).
+- Manuais em modal com o PDF; conversa com altura máxima que fica na última mensagem, com folga antes da linha que a separa da resposta.
+- `contadoresDoSuporte()` no `suporte.js`: contadores para o menu do sistema, com cache na sessão do navegador.
+- Front usado direto do pacote por alias do Vite (`@suporte-tecnico`); o `vendor:publish` dos arquivos JS ficou opcional.
+- Tema: padrões com peso zero (`:where(.st)`) e alertas com cores derivadas de `--st-erro`/`--st-ok`/`--st-atencao` e `--st-fundo`, para funcionar no tema escuro.
+- Nas rotas JSON, conta não configurada ou API fora do ar respondem 503/502 em JSON mesmo sem `Accept: application/json`.
+- Telas Blade + Bootstrap 5 (`Route::suporteTecnicoTelas()`), para sistemas sem Vue: no layout do sistema (`telas.layout` e `telas.secoes`), com o editor de texto do sistema (`telas.editor`). Mesmas validações e mesmo contexto das rotas JSON; nelas, conta não configurada ou API fora do ar mostram um aviso na tela.
+- Foto do atendente (`atendido_por_imagem_url`, ou a inicial do nome) no início, na lista de chamados e no chamado, nas telas Blade e no componente Vue.
+- Manuais em cartões (até 4 por linha) com ícone de PDF, categoria, descrição e botões próprios (Visualizar em tom suave e Baixar só com ícone), nas telas Blade e no componente Vue.
+- Chamado com resposta nova destacado na lista (linha em vermelho claro e selo "Resposta nova" ao lado do assunto), nas telas Blade e no componente Vue.
+- Telas Blade: coluna Ações na lista de chamados, com botão de olho que abre o chamado.
+- Telas Blade sem `btn-primary`: botões e realces usam o `info` do Bootstrap; filtros num cartão.
+- Início com as três consultas (banners, avisos, chamados em aberto) em paralelo: a tela espera a mais lenta, não a soma (`Cliente::getVarios`, `SuporteTecnico::inicio`).
+- Tempos-limite separados: `api.timeout` 15 s, `api.timeout_envio` 60 s (anexos) e `api.timeout_conexao` 5 s.
+- Credenciais do contexto montadas uma vez por requisição.
+- Requer Laravel 12 ou 13 (todas as versões do 11 têm alertas de segurança e o Composer não as instala).
+- Configuração do Scrutinizer.
