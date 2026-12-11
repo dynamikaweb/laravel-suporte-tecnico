@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- `categoria_padrao` também acha a categoria cujo nome começa com o texto e, por último, a que o contém (`Ouveweb` pega "Ouveweb (Sistema Ouvidoria)" e "Sistema de Ouvidoria (Ouveweb)"); o nome igual continua tendo preferência.
+
 ## 1.2.0
 
 - `categoria_padrao` (env `SUPORTE_TECNICO_CATEGORIA`): nome da categoria que já vem marcada ao abrir chamado, no componente Vue, nas telas Blade e no `/formulario` (para apps).

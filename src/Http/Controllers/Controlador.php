@@ -122,13 +122,15 @@ abstract class Controlador
             return null;
         }
 
-        foreach ($categorias as $id => $rotulo) {
-            if (Str::lower(Str::ascii(trim((string) $rotulo))) === $nome) {
-                return $id;
-            }
+        $normalizadas = array_map(fn ($rotulo) => Str::lower(Str::ascii(trim((string) $rotulo))), $categorias);
+
+        $exata = array_search($nome, $normalizadas, true);
+        if ($exata !== false) {
+            return $exata;
         }
 
-        return null;
+        return array_key_first(array_filter($normalizadas, fn ($rotulo) => str_starts_with($rotulo, $nome)))
+            ?? array_key_first(array_filter($normalizadas, fn ($rotulo) => str_contains($rotulo, $nome)));
     }
 
     private function nomes(): array

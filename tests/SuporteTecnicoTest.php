@@ -188,7 +188,16 @@ class SuporteTecnicoTest extends TestCase
         $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', null);
 
         config(['suporte-tecnico.categoria_padrao' => 'ouveweb']);
-        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', 7)->assertJsonPath('categorias.1', ['valor' => 7, 'rotulo' => 'OuveWeb']);
+        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', 8);
+
+        config(['suporte-tecnico.categoria_padrao' => 'OUVEWEB (sistema']);
+        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', 7)->assertJsonPath('categorias.1', ['valor' => 7, 'rotulo' => 'OuveWeb (Sistema Ouvidoria)']);
+
+        config(['suporte-tecnico.categoria_padrao' => '(ouveweb)']);
+        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', 10);
+
+        config(['suporte-tecnico.categoria_padrao' => 'Sistema']);
+        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', 10);
 
         config(['suporte-tecnico.categoria_padrao' => 'Inexistente']);
         $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', null);

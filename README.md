@@ -32,7 +32,7 @@ SUPORTE_TECNICO_LOGIN=
 SUPORTE_TECNICO_SENHA=
 ```
 
-Categoria que já vem marcada ao abrir chamado, pelo nome cadastrado na Dynamika (sem diferenciar maiúsculas e acentos; se não existir, nenhuma fica marcada):
+Categoria que já vem marcada ao abrir chamado, pelo nome cadastrado na Dynamika, sem diferenciar maiúsculas e acentos: vale a de nome igual; se não houver, a primeira que começa com o texto; e, por último, a primeira que o contém (`Ouveweb` pega "Ouveweb (Sistema Ouvidoria)" e "Sistema de Ouvidoria (Ouveweb)"). Sem nenhuma, o campo fica sem seleção:
 
 ```dotenv
 SUPORTE_TECNICO_CATEGORIA=Ouveweb
@@ -151,7 +151,7 @@ Route::middleware('auth')->name('painel.')->prefix('painel')->group(function () 
 | GET | `/video-aulas?q=&categoria=&page=` | `{ data, pagination, categorias }` |
 | GET | `/contadores` | `{ respostas, avisos }` |
 
-`descricao` chega como texto simples e vira parágrafos (escapados) antes de ir para a API. Erros de validação voltam em 422, no formato do Laravel. Categorias e prioridades vêm como lista `[{ valor, rotulo }]`; `categoria_padrao` é o `valor` da categoria de `suporte-tecnico.categoria_padrao`, ou `null`.
+`descricao` chega como texto simples e vira parágrafos (escapados) antes de ir para a API. Erros de validação voltam em 422, no formato do Laravel. Categorias e prioridades vêm como lista `[{ valor, rotulo }]`; `categoria_padrao` é o `valor` da categoria de `suporte-tecnico.categoria_padrao` (nome igual, que começa com ele ou que o contém, nessa ordem), ou `null`.
 
 ## Componente Vue
 
