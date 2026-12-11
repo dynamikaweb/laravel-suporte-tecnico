@@ -68,6 +68,14 @@ class TelasTest extends TestCase
             ->assertRedirect('/painel/suporte/chamados/10')->assertSessionHasErrors('descricao');
     }
 
+    public function test_novo_chamado_vem_com_a_categoria_padrao(): void
+    {
+        $this->fingirApi();
+        config(['suporte-tecnico.categoria_padrao' => 'Ouveweb']);
+
+        $this->get('/painel/suporte/chamados/novo')->assertOk()->assertSee('<option value="7" selected>OuveWeb</option>', false)->assertDontSee('<option value="1" selected>', false);
+    }
+
     public function test_validacao_volta_para_o_formulario(): void
     {
         $this->fingirApi();

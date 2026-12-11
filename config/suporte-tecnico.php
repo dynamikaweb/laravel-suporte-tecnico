@@ -21,6 +21,8 @@ return [
         'extensoes' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'zip', 'rar', 'doc', 'docx', 'xls', 'xlsx', 'odt', 'ods', 'txt', 'csv'],
     ],
 
+    'categoria_padrao' => env('SUPORTE_TECNICO_CATEGORIA'),
+
     'prazo_resposta' => '3 (três) dias úteis',
 
     // Telas Blade + Bootstrap 5 (Route::suporteTecnicoTelas). Sem layout, usam uma página própria com o Bootstrap da CDN.

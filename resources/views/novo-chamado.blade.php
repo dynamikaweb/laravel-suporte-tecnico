@@ -33,7 +33,7 @@
                         <select name="id_chamado_categoria" id="st-cat" @class(['form-select', 'is-invalid' => $errors->has('id_chamado_categoria')]) required>
                             <option value="">Selecione</option>
                             @foreach ($categorias as $id => $nome)
-                                <option value="{{ $id }}" @selected((string) old('id_chamado_categoria') === (string) $id)>{{ $nome }}</option>
+                                <option value="{{ $id }}" @selected((string) old('id_chamado_categoria', $categoriaPadrao) === (string) $id)>{{ $nome }}</option>
                             @endforeach
                         </select>
                         @error('id_chamado_categoria') <div class="invalid-feedback">{{ $message }}</div> @enderror

@@ -12,6 +12,7 @@ const enviando = ref(false);
 const { dados, carregando, erro, carregar } = usarCarga(async () => {
     const r = await api.formulario();
     form.email_contato ||= r.email ?? '';
+    form.id_chamado_categoria ||= r.categoria_padrao ?? '';
     return r;
 });
 

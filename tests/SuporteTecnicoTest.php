@@ -182,6 +182,18 @@ class SuporteTecnicoTest extends TestCase
         SuporteTecnico::com(new Credenciais(self::BASE, 'x', ''))->avisos();
     }
 
+    public function test_formulario_traz_a_categoria_padrao_pelo_nome(): void
+    {
+        $this->fingirApi();
+        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', null);
+
+        config(['suporte-tecnico.categoria_padrao' => 'ouveweb']);
+        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', 7)->assertJsonPath('categorias.1', ['valor' => 7, 'rotulo' => 'OuveWeb']);
+
+        config(['suporte-tecnico.categoria_padrao' => 'Inexistente']);
+        $this->getJson('/suporte/formulario')->assertOk()->assertJsonPath('categoria_padrao', null);
+    }
+
     public function test_validacao_dos_campos(): void
     {
         $this->fingirApi();

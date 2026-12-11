@@ -38,7 +38,7 @@ abstract class TestCase extends Orchestra
                 str_contains($url, '/chamado/view') => in_array((int) $r['id'], $meus, true)
                     ? Http::response(['chamado' => $c((int) $r['id']) + ['mensagens' => [['descricao' => '<p>Oi</p><script>x()</script>']]]])
                     : Http::response(['name' => 'Not Found', 'message' => 'Chamado não encontrado.'], 404),
-                str_contains($url, '/chamado/meus-chamados-abertos-em-andamento') => Http::response(['chamados' => array_map($c, $meus), 'categorias' => [1 => 'Dúvida'], 'prioridades' => [1 => 'Baixa']]),
+                str_contains($url, '/chamado/meus-chamados-abertos-em-andamento') => Http::response(['chamados' => array_map($c, $meus), 'categorias' => [1 => 'Dúvida', 7 => 'OuveWeb'], 'prioridades' => [1 => 'Baixa']]),
                 str_contains($url, '/chamado/index') => Http::response(['data' => array_map($c, $meus), 'pagination' => ['totalCount' => count($meus)]]),
                 str_contains($url, '/chamado/com-novas-mensagens') => Http::response(['total' => count($meus) * ($conta === 'cliente-b' ? 3 : 1)]),
                 default => Http::response(['data' => []]),

@@ -21,6 +21,7 @@ class SuporteController extends Controlador
 
         return response()->json([
             'categorias' => $this->opcoes($abertos['categorias']),
+            'categoria_padrao' => $this->categoriaPadrao($abertos['categorias']),
             'prioridades' => $this->opcoes($abertos['prioridades']),
             'email' => $this->autor($request)['email'] ?? null,
             'prazo' => config('suporte-tecnico.prazo_resposta'),

@@ -32,6 +32,12 @@ SUPORTE_TECNICO_LOGIN=
 SUPORTE_TECNICO_SENHA=
 ```
 
+Categoria que já vem marcada ao abrir chamado, pelo nome cadastrado na Dynamika (sem diferenciar maiúsculas e acentos; se não existir, nenhuma fica marcada):
+
+```dotenv
+SUPORTE_TECNICO_CATEGORIA=Ouveweb
+```
+
 Outras opções (anexos, prazo de resposta exibido, tempos-limite) em `php artisan vendor:publish --tag=suporte-tecnico-config`.
 
 Tempos-limite da API, em segundos (`suporte-tecnico.api`): `timeout` 15 para as telas, `timeout_envio` 60 para envio com anexos e `timeout_conexao` 5 para abrir a conexão. Com a API fora do ar, a tela mostra o aviso de indisponível em vez de prender o PHP.
@@ -135,7 +141,7 @@ Route::middleware('auth')->name('painel.')->prefix('painel')->group(function () 
 | Método | Caminho | Resposta |
 |---|---|---|
 | GET | `/` | `{ banners, avisos, chamados }` (chamados em andamento da conta) |
-| GET | `/formulario` | `{ categorias, prioridades, email, prazo, anexos }` |
+| GET | `/formulario` | `{ categorias, categoria_padrao, prioridades, email, prazo, anexos }` |
 | GET | `/chamados?q=&categoria=&page=` | `{ data, pagination, categorias }` |
 | POST | `/chamados` | multipart: `titulo, email_contato, id_chamado_categoria, prioridade, descricao, arquivos[]` → 201 `{ id, message }` |
 | GET | `/chamados/{id}` | `{ chamado }` com `mensagens` e `encerrado`; 404 se a conta não tem o chamado |
@@ -145,7 +151,7 @@ Route::middleware('auth')->name('painel.')->prefix('painel')->group(function () 
 | GET | `/video-aulas?q=&categoria=&page=` | `{ data, pagination, categorias }` |
 | GET | `/contadores` | `{ respostas, avisos }` |
 
-`descricao` chega como texto simples e vira parágrafos (escapados) antes de ir para a API. Erros de validação voltam em 422, no formato do Laravel. Categorias e prioridades vêm como lista `[{ valor, rotulo }]`.
+`descricao` chega como texto simples e vira parágrafos (escapados) antes de ir para a API. Erros de validação voltam em 422, no formato do Laravel. Categorias e prioridades vêm como lista `[{ valor, rotulo }]`; `categoria_padrao` é o `valor` da categoria de `suporte-tecnico.categoria_padrao`, ou `null`.
 
 ## Componente Vue
 

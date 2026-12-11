@@ -39,6 +39,7 @@ class SuporteController extends Controlador
 
         return $this->tela($request, 'novo-chamado', 'Abrir chamado', [
             'categorias' => $abertos['categorias'],
+            'categoriaPadrao' => $this->categoriaPadrao($abertos['categorias']),
             'prioridades' => $abertos['prioridades'],
             'email' => $this->autor($request)['email'] ?? null,
         ]);

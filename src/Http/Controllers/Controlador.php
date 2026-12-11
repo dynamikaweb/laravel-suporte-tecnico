@@ -7,6 +7,7 @@ use DynamikaSolucoesWeb\SuporteTecnico\Html;
 use DynamikaSolucoesWeb\SuporteTecnico\Http\DefinirContexto;
 use DynamikaSolucoesWeb\SuporteTecnico\SuporteTecnico;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** O que as rotas JSON e as telas Blade fazem igual: conta do contexto, validação, limpeza do HTML e erros da API. */
@@ -112,6 +113,22 @@ abstract class Controlador
             'arquivos' => ['nullable', 'array', 'max:' . (int) $c['maximo']],
             'arquivos.*' => ['file', 'max:' . (int) $c['tamanho_kb'], 'extensions:' . implode(',', $c['extensoes'])],
         ];
+    }
+
+    protected function categoriaPadrao(array $categorias): int|string|null
+    {
+        $nome = Str::lower(Str::ascii(trim((string) config('suporte-tecnico.categoria_padrao'))));
+        if ($nome === '') {
+            return null;
+        }
+
+        foreach ($categorias as $id => $rotulo) {
+            if (Str::lower(Str::ascii(trim((string) $rotulo))) === $nome) {
+                return $id;
+            }
+        }
+
+        return null;
     }
 
     private function nomes(): array
