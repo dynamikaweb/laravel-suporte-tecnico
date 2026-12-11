@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- `categoria_padrao` (env `SUPORTE_TECNICO_CATEGORIA`): nome da categoria que já vem marcada ao abrir chamado, no componente Vue, nas telas Blade e no `/formulario` (para apps).
+- Abas do componente Vue sem a rolagem vertical que aparecia sob a linha das abas.
+
 ## 1.1.0
 
 - Início numa consulta só (`suporte/inicio` da API) e os dois contadores também (`suporte/contagem`), guardados juntos num cache por conta.
