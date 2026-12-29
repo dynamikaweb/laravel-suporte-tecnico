@@ -22,9 +22,12 @@
         .st-telas .st-arquivo { display: grid; gap: 4px; max-width: 220px; padding: 6px 8px; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-body-bg); color: inherit; font-size: .8125rem; text-decoration: none; overflow-wrap: anywhere; }
         .st-telas .st-arquivo img { max-height: 120px; width: 100%; object-fit: cover; border-radius: var(--bs-border-radius-sm); }
         .st-telas .st-capa { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #0f172a; overflow: hidden; }
-        .st-telas .st-capa img { width: 100%; height: 100%; object-fit: cover; }
+        .st-telas .st-capa :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
         .st-telas .st-capa span { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 2.5rem; background: rgba(0, 0, 0, .25); }
         .st-telas .st-capa:hover span { background: rgba(0, 0, 0, .45); }
+        .st-telas .st-produto span { margin: auto; width: 56px; height: 56px; border-radius: 50%; font-size: 1.25rem; background: rgba(0, 0, 0, .65); }
+        .st-telas .st-produto:hover span { background: #000; }
+        .st-telas .st-produto:focus-visible { outline: 3px solid var(--bs-info); outline-offset: 2px; }
         .st-telas .st-atendente { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; max-width: 100%; vertical-align: middle; }
         .st-telas .st-atendente-foto { width: var(--st-tam, 28px); height: var(--st-tam, 28px); border-radius: 50%; object-fit: cover; flex: none; box-shadow: var(--bs-box-shadow-sm); }
         .st-telas .st-atendente-inicial { display: grid; place-items: center; background: var(--bs-info-bg-subtle); color: var(--bs-info-text-emphasis); font-size: .8rem; font-weight: 600; }

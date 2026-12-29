@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Início com a thumb dos produtos da Dynamika que têm vídeo de apresentação, nas telas Blade e no componente Vue: ao clicar, o vídeo abre num modal com o resumo e o link do produto.
+- `produtos` na rota JSON do início e em `SuporteTecnico::inicio()`, e o método `SuporteTecnico::produtos()`. Com a API anterior a esse recurso, a lista vem vazia.
+- Página padrão das telas Blade (sem `telas.layout`): corrigido o hash de integridade do JavaScript do Bootstrap, que fazia o navegador bloqueá-lo e nenhum modal abrir.
+
 ## 1.2.1
 
 - `categoria_padrao` também acha a categoria cujo nome começa com o texto e, por último, a que o contém (`Ouveweb` pega "Ouveweb (Sistema Ouvidoria)" e "Sistema de Ouvidoria (Ouveweb)"); o nome igual continua tendo preferência.

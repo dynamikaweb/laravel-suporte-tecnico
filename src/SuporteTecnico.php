@@ -38,7 +38,7 @@ class SuporteTecnico
 
     /**
      *
-     * @return array{banners: array, avisos: array, chamados: array}
+     * @return array{banners: array, avisos: array, chamados: array, produtos: array}
      */
     public function inicio(): array
     {
@@ -52,7 +52,7 @@ class SuporteTecnico
             ];
         }
 
-        return ['banners' => $r['banners'] ?? [], 'avisos' => $r['avisos'] ?? [], 'chamados' => $r['chamados'] ?? []];
+        return ['banners' => $r['banners'] ?? [], 'avisos' => $r['avisos'] ?? [], 'chamados' => $r['chamados'] ?? [], 'produtos' => $this->comVideo($r['produtos'] ?? [])];
     }
 
     /** @return array{chamados: array, categorias: array, prioridades: array} */
@@ -116,6 +116,12 @@ class SuporteTecnico
         return $this->api->get('aviso/index')['data'] ?? [];
     }
 
+    /** Produtos da Dynamika com vídeo de apresentação que a conta ainda não tem. */
+    public function produtos(): array
+    {
+        return $this->comVideo($this->api->get('produto/index')['data'] ?? []);
+    }
+
     /** @return array{data: array, pagination: array, categorias: array} */
     public function manuais(array $filtros = []): array
     {
@@ -150,6 +156,11 @@ class SuporteTecnico
     public static function encerrado(array $chamado): bool
     {
         return in_array(mb_strtolower((string) ($chamado['status'] ?? '')), self::STATUS_ENCERRADOS, true);
+    }
+
+    private function comVideo(array $produtos): array
+    {
+        return array_values(array_filter($produtos, fn (array $produto) => ! empty($produto['video_url'])));
     }
 
     private function identificar(?array $autor): string

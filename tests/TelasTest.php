@@ -33,6 +33,29 @@ class TelasTest extends TestCase
         }
     }
 
+    public function test_inicio_mostra_os_produtos_com_video_num_modal(): void
+    {
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/suporte/inicio' => Http::response(['banners' => [], 'avisos' => [], 'chamados' => [], 'produtos' => [
+                ['id' => 1, 'nome' => 'Ouvidoria', 'resumo' => 'Fale & ouça', 'video_url' => 'https://dynamika.teste/v.mp4', 'imagem_url' => 'https://dynamika.teste/thumb.jpg', 'link' => 'https://dynamika.teste/servico/1'],
+                ['id' => 2, 'nome' => 'Sem thumb', 'video_url' => 'https://dynamika.teste/b.mp4', 'imagem_url' => null],
+            ]]),
+        ]);
+
+        $this->get('/painel/suporte')->assertOk()
+            ->assertSee('src="https://dynamika.teste/thumb.jpg"', false)->assertSee('data-st-video="https://dynamika.teste/v.mp4"', false)
+            ->assertSee('data-st-resumo="Fale &amp; ouça"', false)->assertSee('src="https://dynamika.teste/b.mp4#t=2"', false)
+            ->assertSee('id="st-modal-video"', false);
+    }
+
+    public function test_inicio_sem_produtos_nao_mostra_a_secao(): void
+    {
+        $this->fingirApi();
+
+        $this->get('/painel/suporte')->assertOk()->assertDontSee('Produtos da Dynamika')->assertDontSee('id="st-modal-video"', false);
+    }
+
     public function test_credenciais_sao_montadas_uma_vez_por_requisicao(): void
     {
         $this->fingirApi();

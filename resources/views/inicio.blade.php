@@ -19,6 +19,10 @@
         </div>
     @endif
 
+    @if (! empty($produtos))
+        @include('suporte-tecnico::_produtos')
+    @endif
+
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h2 class="h5 fw-bold mb-0">Chamados em andamento</h2>
         <a href="{{ $rota('chamados.index') }}" class="small">Ver todos os chamados</a>

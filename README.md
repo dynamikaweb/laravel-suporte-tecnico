@@ -56,12 +56,18 @@ $suporte->chamados(['q' => 'erro', 'page' => 2]);
 $suporte->chamado(123);                 // com as mensagens; null se a conta não tem esse chamado
 $suporte->abrir($dados, $arquivos, ['nome' => 'Maria', 'email' => 'maria@...']);
 $suporte->responder(123, '<p>Segue o print.</p>', $arquivos);
-$suporte->avisos(); $suporte->banners(); $suporte->manuais(); $suporte->videoAulas();
+$suporte->avisos(); $suporte->banners(); $suporte->manuais(); $suporte->videoAulas(); $suporte->produtos();
 $suporte->contarRespostas(); $suporte->contarAvisos();   // em cache, sem travar a página se a API cair
 $suporte->testarConexao($url, $login, $senha);           // lança exceção com a mensagem da API se falhar
 ```
 
 Sem credenciais, os métodos lançam `Exceptions\SuporteNaoConfigurado` (os contadores devolvem 0); com a API fora do ar, `Exceptions\FalhaNaApi`. Nas rotas de `Route::suporteTecnico()` e em qualquer requisição JSON, as duas viram 503/502 com mensagem (mesmo com a rota aberta direto no navegador); nas demais, o sistema decide o que mostrar (ex.: `$exceptions->map(...)` no `bootstrap/app.php`).
+
+## Produtos
+
+O início do suporte, nas duas interfaces, mostra a thumb dos produtos da Dynamika que têm vídeo de apresentação, acima dos chamados: três por linha no computador, duas no tablet e uma no celular. Ao clicar, o vídeo abre num modal, com o resumo e o link do produto. Produto sem thumb mostra um quadro do vídeo.
+
+Quais produtos aparecem é definido no cadastro da Dynamika, inclusive as contas que já têm cada um e deixam de vê-lo. Sem produtos, ou com a API anterior a esse recurso, nada é mostrado. Para usar em outra tela do sistema, `$suporte->produtos()` devolve a lista com `id`, `nome`, `resumo`, `video_url`, `imagem_url` e `link`.
 
 ## Contexto: qual conta e em nome de quem
 
@@ -102,7 +108,7 @@ Route::middleware('auth')->name('admin.')->prefix('admin')->group(function () {
 
 | Rota (nome) | Caminho | Tela |
 |---|---|---|
-| `suporte.index` | `/` | avisos, banners e chamados em andamento |
+| `suporte.index` | `/` | avisos, banners, produtos e chamados em andamento |
 | `suporte.chamados.index` | `/chamados?q=&categoria=&page=` | todos os chamados, com filtro |
 | `suporte.chamados.create` / `.store` | `/chamados/novo`, `POST /chamados` | abrir chamado (com anexos) |
 | `suporte.chamados.show` / `.responder` | `/chamados/{id}`, `POST /chamados/{id}/mensagens` | conversa e resposta |
@@ -140,7 +146,7 @@ Route::middleware('auth')->name('painel.')->prefix('painel')->group(function () 
 
 | Método | Caminho | Resposta |
 |---|---|---|
-| GET | `/` | `{ banners, avisos, chamados }` (chamados em andamento da conta) |
+| GET | `/` | `{ banners, avisos, chamados, produtos }` (chamados em andamento da conta) |
 | GET | `/formulario` | `{ categorias, categoria_padrao, prioridades, email, prazo, anexos }` |
 | GET | `/chamados?q=&categoria=&page=` | `{ data, pagination, categorias }` |
 | POST | `/chamados` | multipart: `titulo, email_contato, id_chamado_categoria, prioridade, descricao, arquivos[]` → 201 `{ id, message }` |

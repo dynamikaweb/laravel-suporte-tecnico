@@ -3,6 +3,7 @@ import { onMounted } from 'vue';
 import { usarCarga, usarSuporte } from './carga.js';
 import StEstado from './StEstado.vue';
 import StListaChamados from './StListaChamados.vue';
+import StProdutos from './StProdutos.vue';
 
 const { api } = usarSuporte();
 const { dados, carregando, erro, carregar } = usarCarga(() => api.inicio());
@@ -19,6 +20,8 @@ onMounted(carregar);
                 <div class="st-texto" v-html="a.descricao"></div>
             </article>
         </section>
+
+        <StProdutos v-if="dados.produtos?.length" :produtos="dados.produtos" />
 
         <section aria-labelledby="st-t-abertos" class="st-cartao">
             <div class="st-cabecalho-secao">

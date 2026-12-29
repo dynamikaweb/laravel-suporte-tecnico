@@ -32,29 +32,5 @@
         <div class="d-flex justify-content-center mt-3">{{ $itens->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
     @endif
 
-    <div class="modal fade" id="st-modal-video" tabindex="-1" aria-labelledby="st-modal-video-titulo" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2 class="modal-title h5" id="st-modal-video-titulo">Vídeo-aula</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="ratio ratio-16x9 bg-black rounded overflow-hidden"><video controls playsinline preload="none"></video></div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script>
-        (() => {
-            const modal = document.getElementById('st-modal-video');
-            const video = modal.querySelector('video');
-            modal.addEventListener('show.bs.modal', (e) => {
-                modal.querySelector('.modal-title').textContent = e.relatedTarget.dataset.stTitulo;
-                video.src = e.relatedTarget.dataset.stVideo;
-            });
-            modal.addEventListener('shown.bs.modal', () => { video.play().catch(() => {}); });
-            modal.addEventListener('hidden.bs.modal', () => { video.pause(); video.removeAttribute('src'); video.load(); });
-        })();
-    </script>
+    @include('suporte-tecnico::_modal-video')
 @endsection

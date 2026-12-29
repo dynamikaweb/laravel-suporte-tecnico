@@ -23,7 +23,7 @@ class SuporteController extends Controlador
     {
         $r = $this->suporte($request)->inicio();
 
-        return $this->tela($request, 'inicio', 'Suporte Técnico', ['avisos' => $this->limparLista($r['avisos']), 'banners' => $r['banners'], 'chamados' => $r['chamados']]);
+        return $this->tela($request, 'inicio', 'Suporte Técnico', ['avisos' => $this->limparLista($r['avisos']), 'banners' => $r['banners'], 'chamados' => $r['chamados'], 'produtos' => $r['produtos']]);
     }
 
     public function chamados(Request $request): View

@@ -12,7 +12,7 @@ class SuporteController extends Controlador
     {
         $r = $this->suporte($request)->inicio();
 
-        return response()->json(['banners' => $r['banners'], 'avisos' => $this->limparLista($r['avisos']), 'chamados' => $r['chamados']]);
+        return response()->json(['banners' => $r['banners'], 'avisos' => $this->limparLista($r['avisos']), 'chamados' => $r['chamados'], 'produtos' => $r['produtos']]);
     }
 
     public function formulario(Request $request): JsonResponse

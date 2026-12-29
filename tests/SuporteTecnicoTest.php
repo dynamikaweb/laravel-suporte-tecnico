@@ -112,11 +112,24 @@ class SuporteTecnicoTest extends TestCase
             '*' => Http::response(['data' => []]),
         ]);
 
-        $this->getJson('/suporte')->assertOk()->assertJsonPath('avisos.0.nome', 'Aviso');
+        $this->getJson('/suporte')->assertOk()->assertJsonPath('avisos.0.nome', 'Aviso')->assertJsonPath('produtos', []);
         $this->assertSame(
             ['auth/login', 'suporte/inicio', 'banner/index', 'aviso/index', 'aviso/index', 'chamado/meus-chamados-abertos-em-andamento'],
             $this->enviados()
         );
+    }
+
+    public function test_inicio_e_produtos_trazem_so_os_produtos_com_video(): void
+    {
+        $produtos = [['id' => 2, 'nome' => 'Sem vídeo', 'video_url' => null], ['id' => 1, 'nome' => 'Ouvidoria', 'resumo' => 'Fale & ouça', 'video_url' => 'https://dynamika.teste/v.mp4', 'imagem_url' => 'https://dynamika.teste/thumb.jpg', 'link' => 'https://dynamika.teste/servico/1']];
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/suporte/inicio' => Http::response(['banners' => [], 'avisos' => [], 'chamados' => [], 'produtos' => $produtos]),
+            self::BASE . '/produto/index' => Http::response(['data' => $produtos]),
+        ]);
+
+        $this->getJson('/suporte')->assertOk()->assertJsonCount(1, 'produtos')->assertJsonPath('produtos.0.nome', 'Ouvidoria');
+        $this->assertSame([1], array_column(app(SuporteTecnico::class)->produtos(), 'id'));
     }
 
     public function test_contadores_vem_numa_consulta_e_ficam_em_cache(): void
