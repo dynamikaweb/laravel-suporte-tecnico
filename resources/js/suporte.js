@@ -53,6 +53,7 @@ export function criarSuporte({ url, cabecalhos = {}, fetch: buscar = (...a) => g
         manuais: (filtros = {}) => pedir('/manuais', { query: filtros }),
         videoAulas: (filtros = {}) => pedir('/video-aulas', { query: filtros }),
         contadores: () => pedir('/contadores'),
+        produtos: () => pedir('/produtos'),
     };
 }
 
@@ -83,6 +84,22 @@ export async function contadoresDoSuporte({ url, api, validade = 180000 } = {}) 
         return contagem(c, Date.now());
     } catch {
         return contagem(null, Date.now());
+    }
+}
+
+export async function produtosDoSuporte({ url, api, usuario = '', validade = 600000 } = {}) {
+    const cliente = api ?? criarSuporte({ url });
+    const chave = `suporte-tecnico.produtos:${cliente.url}:${usuario}`;
+    try {
+        const guardado = JSON.parse(sessionStorage.getItem(chave) || 'null');
+        if (guardado && Date.now() - guardado.em < validade) return guardado.produtos;
+    } catch { /* sem cache: consulta */ }
+    try {
+        const produtos = (await cliente.produtos()).data ?? [];
+        try { sessionStorage.setItem(chave, JSON.stringify({ produtos, em: Date.now() })); } catch { /* sessionStorage bloqueado */ }
+        return produtos;
+    } catch {
+        return [];
     }
 }
 

@@ -93,6 +93,11 @@ class SuporteController extends Controlador
         return response()->json(['respostas' => $suporte->contarRespostas(), 'avisos' => $suporte->contarAvisos()]);
     }
 
+    public function produtos(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->suporte($request)->produtosDoPainel()]);
+    }
+
     private function opcoes(array $mapa): array
     {
         return array_map(fn ($id, $nome) => ['valor' => $id, 'rotulo' => $nome], array_keys($mapa), $mapa);

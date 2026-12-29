@@ -36,6 +36,7 @@ class SuporteTecnicoServiceProvider extends ServiceProvider
                     Route::get('manuais', 'manuais')->name('manuais');
                     Route::get('video-aulas', 'videoAulas')->name('video-aulas');
                     Route::get('contadores', 'contadores')->name('contadores');
+                    Route::get('produtos', 'produtos')->name('produtos');
                 });
         });
 

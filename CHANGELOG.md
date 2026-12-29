@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- Produtos na tela inicial do sistema: `<x-suporte-tecnico::produtos />` nas telas Blade e `vue/ProdutosDoPainel.vue` no Vue, com popup opcional que aparece de tempos em tempos e pode ser dispensado de vez ("Não quero mais visualizar").
+- `SuporteTecnico::produtosDoPainel()`, em cache e sem exceção, e a rota JSON `/produtos`.
+
 ## 1.3.0
 
 - Início com a thumb dos produtos da Dynamika que têm vídeo de apresentação, nas telas Blade e no componente Vue: ao clicar, o vídeo abre num modal com o resumo e o link do produto.

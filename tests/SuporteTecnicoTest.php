@@ -132,6 +132,31 @@ class SuporteTecnicoTest extends TestCase
         $this->assertSame([1], array_column(app(SuporteTecnico::class)->produtos(), 'id'));
     }
 
+    public function test_produtos_do_painel_ficam_em_cache_e_nao_quebram_a_tela(): void
+    {
+        Http::fake([
+            self::BASE . '/auth/login' => Http::response(['access_token' => 'tk']),
+            self::BASE . '/produto/index' => Http::response(['data' => [['id' => 1, 'nome' => 'Ouvidoria', 'video_url' => 'https://dynamika.teste/v.mp4']]]),
+        ]);
+
+        $this->getJson('/suporte/produtos')->assertOk()->assertJsonPath('data.0.id', 1);
+        $this->getJson('/suporte/produtos')->assertOk()->assertJsonCount(1, 'data');
+        $this->assertSame(['auth/login', 'produto/index'], $this->enviados());
+
+        $this->withHeader('X-Cliente', 'sem')->getJson('/suporte/produtos')->assertOk()->assertExactJson(['data' => []]);
+    }
+
+    public function test_produtos_do_painel_com_a_api_fora_esperam_antes_de_tentar_de_novo(): void
+    {
+        Http::fake(['*' => Http::failedConnection()]);
+        $suporte = app(SuporteTecnico::class);
+
+        $this->assertSame([], $suporte->produtosDoPainel());
+        $consultas = count($this->enviados());
+        $this->assertSame([], $suporte->produtosDoPainel());
+        $this->assertCount($consultas, $this->enviados());
+    }
+
     public function test_contadores_vem_numa_consulta_e_ficam_em_cache(): void
     {
         Http::fake([

@@ -137,9 +137,12 @@
 .st-capa :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .st-produtos { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .st-produtos .st-capa { border-radius: var(--st-raio); }
+.st-produtos.st-produtos-popup { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.st-nunca { display: flex; align-items: center; gap: 8px; justify-self: start; cursor: pointer; }
+.st-ao-fim { justify-self: end; }
 .st-dialogo .st-link { justify-self: start; }
 .st-play { position: absolute; inset: 0; margin: auto; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / .6); color: #fff; font-size: 18px; }
-.st-dialogo { width: min(900px, calc(100vw - 32px)); padding: 16px; border: 0; border-radius: var(--st-raio); background: var(--st-fundo); color: var(--st-texto); }
+.st-dialogo { margin: auto; width: min(900px, calc(100vw - 32px)); padding: 16px; border: 0; border-radius: var(--st-raio); background: var(--st-fundo); color: var(--st-texto); }
 .st-dialogo::backdrop { background: rgb(0 0 0 / .6); }
 .st-dialogo-largo { width: min(1100px, calc(100vw - 32px)); }
 .st-pdf { width: 100%; height: 75vh; border: 1px solid var(--st-borda); border-radius: calc(var(--st-raio) - 4px); background: #fff; }

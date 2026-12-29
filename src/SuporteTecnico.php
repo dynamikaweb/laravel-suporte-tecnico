@@ -19,6 +19,10 @@ class SuporteTecnico
 
     private const CONTADORES = [180, 3600];
 
+    private const PRODUTOS = [3600, 86400];
+
+    private const ESPERA_APOS_FALHA = 300;
+
     public function __construct(private Cliente $api) {}
 
     public static function com(Credenciais $credenciais): static
@@ -120,6 +124,24 @@ class SuporteTecnico
     public function produtos(): array
     {
         return $this->comVideo($this->api->get('produto/index')['data'] ?? []);
+    }
+
+    /** Os mesmos produtos, em cache e sem exceção, para a tela inicial do sistema: sem conta ou com a API fora, lista vazia. */
+    public function produtosDoPainel(): array
+    {
+        $falha = $this->chaveContador('produtos_falha');
+
+        try {
+            if (! $this->configurado() || Cache::has($falha)) {
+                return [];
+            }
+
+            return Cache::flexible($this->chaveContador('produtos'), self::PRODUTOS, fn () => (new static($this->api->comTimeout(3)))->produtos());
+        } catch (Throwable) {
+            rescue(fn () => Cache::put($falha, true, self::ESPERA_APOS_FALHA), report: false);
+
+            return [];
+        }
     }
 
     /** @return array{data: array, pagination: array, categorias: array} */

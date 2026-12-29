@@ -56,6 +56,19 @@ class TelasTest extends TestCase
         $this->get('/painel/suporte')->assertOk()->assertDontSee('Produtos da Dynamika')->assertDontSee('id="st-modal-video"', false);
     }
 
+    public function test_componente_blade_mostra_os_produtos_e_o_popup(): void
+    {
+        $produtos = [['id' => 1, 'nome' => 'Ouvidoria', 'video_url' => 'https://dynamika.teste/v.mp4', 'imagem_url' => 'https://dynamika.teste/thumb.jpg']];
+        $tela = '<x-suporte-tecnico::produtos :produtos="$produtos" :popup="$popup" usuario="7" />';
+
+        $this->blade($tela, ['produtos' => $produtos, 'popup' => true])->assertSee('data-st-chave="st-produtos-7"', false)->assertSee('Não quero mais visualizar');
+        $this->blade($tela, ['produtos' => $produtos, 'popup' => false])->assertSee('thumb.jpg')->assertDontSee('st-modal-produtos');
+        $this->blade($tela, ['produtos' => [], 'popup' => true])->assertDontSee('st-telas');
+
+        Http::fake(['*' => Http::failedConnection()]);
+        $this->blade('<x-suporte-tecnico::produtos popup />')->assertDontSee('st-telas');
+    }
+
     public function test_credenciais_sao_montadas_uma_vez_por_requisicao(): void
     {
         $this->fingirApi();

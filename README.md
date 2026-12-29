@@ -67,7 +67,31 @@ Sem credenciais, os métodos lançam `Exceptions\SuporteNaoConfigurado` (os cont
 
 O início do suporte, nas duas interfaces, mostra a thumb dos produtos da Dynamika que têm vídeo de apresentação, acima dos chamados: três por linha no computador, duas no tablet e uma no celular. Ao clicar, o vídeo abre num modal, com o resumo e o link do produto. Produto sem thumb mostra um quadro do vídeo.
 
-Quais produtos aparecem é definido no cadastro da Dynamika, inclusive as contas que já têm cada um e deixam de vê-lo. Sem produtos, ou com a API anterior a esse recurso, nada é mostrado. Para usar em outra tela do sistema, `$suporte->produtos()` devolve a lista com `id`, `nome`, `resumo`, `video_url`, `imagem_url` e `link`.
+Quais produtos aparecem é definido no cadastro da Dynamika, inclusive as contas que já têm cada um e deixam de vê-lo. Sem produtos, ou com a API anterior a esse recurso, nada é mostrado. Para montar outra tela, `$suporte->produtos()` devolve a lista com `id`, `nome`, `resumo`, `video_url`, `imagem_url` e `link`.
+
+### Na tela inicial do sistema
+
+Nas telas Blade (Bootstrap 5):
+
+```blade
+<x-suporte-tecnico::produtos popup />
+```
+
+No Vue, com as rotas JSON registradas:
+
+```vue
+<script setup>
+import ProdutosDoPainel from '@suporte-tecnico/vue/ProdutosDoPainel.vue'
+</script>
+
+<template>
+    <ProdutosDoPainel url="/painel/suporte/api" :usuario="usuario.id" popup class="meu-tema" />
+</template>
+```
+
+Com `popup`, os produtos também abrem numa janela, a cada 15 dias para cada usuário (`intervalo`, em dias), até a pessoa marcar "Não quero mais visualizar"; a escolha fica no navegador. Se já houver outra janela aberta na tela, o popup espera a próxima visita. A lista fica 1 hora em cache no servidor. Sem conta configurada ou com a API fora do ar, nada aparece e a tela abre normalmente.
+
+O componente Blade usa a conta do binding de `Credenciais` e o usuário logado; em sistema com várias contas, passe `:produtos="$suporte->produtosDoPainel()"`.
 
 ## Contexto: qual conta e em nome de quem
 
@@ -156,6 +180,7 @@ Route::middleware('auth')->name('painel.')->prefix('painel')->group(function () 
 | GET | `/manuais?q=&categoria=&page=` | `{ data, pagination, categorias }` |
 | GET | `/video-aulas?q=&categoria=&page=` | `{ data, pagination, categorias }` |
 | GET | `/contadores` | `{ respostas, avisos }` |
+| GET | `/produtos` | `{ data }`, vazio se a API falhar |
 
 `descricao` chega como texto simples e vira parágrafos (escapados) antes de ir para a API. Erros de validação voltam em 422, no formato do Laravel. Categorias e prioridades vêm como lista `[{ valor, rotulo }]`; `categoria_padrao` é o `valor` da categoria de `suporte-tecnico.categoria_padrao` (nome igual, que começa com ele ou que o contém, nessa ordem), ou `null`.
 
