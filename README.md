@@ -65,7 +65,7 @@ Sem credenciais, os métodos lançam `Exceptions\SuporteNaoConfigurado` (os cont
 
 ## Produtos
 
-O início do suporte, nas duas interfaces, mostra a thumb dos produtos da Dynamika que têm vídeo de apresentação, acima dos chamados: três por linha no computador, duas no tablet e uma no celular. Ao clicar, o vídeo abre num modal, com o resumo e o link do produto. Produto sem thumb mostra um quadro do vídeo.
+O início do suporte, nas duas interfaces, mostra a thumb dos produtos da Dynamika que têm vídeo de apresentação, acima dos chamados: quatro por linha no computador, duas no tablet e uma no celular. Ao clicar, o vídeo abre num modal, com o resumo e o link do produto. Produto sem thumb mostra um quadro do vídeo.
 
 Quais produtos aparecem é definido no cadastro da Dynamika, inclusive as contas que já têm cada um e deixam de vê-lo. Sem produtos, ou com a API anterior a esse recurso, nada é mostrado. Para montar outra tela, `$suporte->produtos()` devolve a lista com `id`, `nome`, `resumo`, `video_url`, `imagem_url` e `link`.
 

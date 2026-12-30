@@ -135,7 +135,7 @@
 .st-item > a.st-botao { justify-self: start; }
 .st-capa { position: relative; display: block; aspect-ratio: 16 / 9; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: calc(var(--st-raio) - 4px); background: var(--st-fundo-2); cursor: pointer; }
 .st-capa :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.st-produtos { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-produtos { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .st-produtos .st-capa { border-radius: var(--st-raio); }
 .st-produtos.st-produtos-popup { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .st-nunca { display: flex; align-items: center; gap: 8px; justify-self: start; cursor: pointer; }

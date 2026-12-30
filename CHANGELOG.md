@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- 4 produtos por linha no computador, no início do sistema e no início do suporte, nas telas Blade e no Vue; tablet, celular e janela continuam iguais.
+
 ## 1.4.0
 
 - Produtos na tela inicial do sistema: `<x-suporte-tecnico::produtos />` nas telas Blade e `vue/ProdutosDoPainel.vue` no Vue, com popup opcional que aparece de tempos em tempos e pode ser dispensado de vez ("Não quero mais visualizar").
